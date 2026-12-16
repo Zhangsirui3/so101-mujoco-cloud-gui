@@ -65,3 +65,12 @@ def plan(arm, points, speed=100, acceleration=400, arc=0):
             seed=q
         start=end
     return queue
+
+
+# Move a 30 mm cube by friction alone. The fingertip site is offset from the jaw centre.
+PICK_PLACE = [
+    [229,0,65,90,0,30], [229,0,20,90,0,30],
+    [229,0,20,90,0,8], [229,0,60,90,0,8],
+    [229,70,60,90,0,8], [229,70,20,90,0,8],
+    [229,70,20,90,0,30], [229,70,60,90,0,30],
+]

@@ -42,7 +42,7 @@
             <button class="selected" data-view="iso">透视</button><button data-view="front">正视</button
             ><button data-view="top">俯视</button>
           </div>
-          <div id="loading">正在载入 SO-101 模型…</div>
+          <div id="blockstate"></div><div id="loading">正在载入 SO-101 模型…</div>
           <div id="marker" title="拖动末端圆点"><span>EEF</span></div>
           <div class="axis"><svg viewBox="0 0 94 94" id="compass"></svg></div>
           <div class="viewActions">
@@ -94,7 +94,7 @@
           <div class="panelTitle"><h2>轨迹规划</h2><span id="progress" class="tag">待命</span></div>
           <p>从当前目标出发。拖动末端或切换到控制页调整姿态，再添加路径点。</p>
           <div class="bar"><button id="append">＋ 当前点</button><button id="sample">载入示例</button><button id="clear">清空</button></div>
-          <ol id="points"></ol>
+          <button id="demo">复位并演示抓取</button><ol id="points"></ol>
           <label>路径类型<select id="curve"><option value="0">直线</option><option value="1">上拱圆弧</option></select></label>
           <label>弧高 · mm<input id="sag" type="number" value="15" min="1" max="100" disabled></label>
           <label>速度上限 · mm/s<input id="speed" type="number" min="10" max="250" value="100"></label>

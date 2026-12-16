@@ -105,6 +105,15 @@ function build(info) {
     setControls(info.home)
   }
   setControls(info.home)
+  $('#demo').onclick=()=>{
+    waypoints=info.pick
+    list()
+    $('#curve').value='0'
+    $('#curve').onchange()
+    $('#speed').value=100
+    $('#acc').value=400
+    issue({demo:true})
+  }
 }
 
 function enable(value) {
@@ -112,6 +121,7 @@ function enable(value) {
   for (const el of document.querySelectorAll('fieldset,#pause,#reset')) el.disabled = !value
 }
 function show(s) {
+  $('#blockstate').textContent=(s.placed?'放置成功':s.cube[2]>35?'已抬升':'方块')+'  ·  Z '+s.cube[2].toFixed(1)+' mm'
   latest=s
   $('#progress').textContent=s.motion.active?Math.round(100*(1-s.motion.left/s.motion.total))+'%':s.motion.total?'已完成':'待命'
   $('#play').disabled=s.motion.active

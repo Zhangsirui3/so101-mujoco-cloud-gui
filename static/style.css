@@ -712,3 +712,4 @@ button.primary:hover:enabled{background:#3b4653}
 #points:empty:before{content:"暂无路径点";color:var(--sub);font:13px/90px system-ui}
 #points button{float:right;border:0;background:transparent;height:30px;padding:0 5px}
 #message:not(:empty){padding:9px;border-radius:7px;background:#fff0df;color:#993c11;font-size:13px;margin-bottom:10px;overflow-wrap:anywhere}
+#blockstate{position:absolute;top:50px;left:24px;color:#066398;font:12px var(--mono)}@media(max-width:790px){#blockstate{top:52px;left:14px}}

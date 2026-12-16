@@ -18,8 +18,15 @@ SCALE = 0.12  # metres per radian, for weighting pitch in the task Jacobian
 def load_model():
     spec = mj.MjSpec.from_file(str(ROOT / "model/so101.xml"))
     spec.worldbody.add_geom(
-        name="table", type=mj.mjtGeom.mjGEOM_PLANE, size=[1, 1, 0.01], group=3
+        name="table", type=mj.mjtGeom.mjGEOM_PLANE, size=[1, 1, 0.01], group=0, rgba=[.78,.82,.85,1]
     )
+    cube=spec.worldbody.add_body(name="cube",pos=[.225,0,.0151])
+    cube.add_freejoint()
+    cube.add_geom(name="block",type=mj.mjtGeom.mjGEOM_BOX, size=[.015]*3,
+                  rgba=[.08,.56,.85,1], mass=.028, group=1,condim=6,
+                  friction=[2,.008,.001],solref=[.01,1],priority=2)
+    spec.worldbody.add_geom(name="zone",type=mj.mjtGeom.mjGEOM_CYLINDER, size=[.034,.0001,0],
+                           pos=[.225,.066,.0001],rgba=[.2,.72,.45,1],group=1,contype=0,conaffinity=0)
     return spec.compile()
 
 
@@ -31,8 +38,8 @@ class Arm:
         self.site = model.site("gripperframe").id
         self.bounds = np.stack(
             (
-                np.maximum(model.jnt_range[:, 0], model.actuator_ctrlrange[:, 0]),
-                np.minimum(model.jnt_range[:, 1], model.actuator_ctrlrange[:, 1]),
+                np.maximum(model.jnt_range[:6, 0], model.actuator_ctrlrange[:, 0]),
+                np.minimum(model.jnt_range[:6, 1], model.actuator_ctrlrange[:, 1]),
             )
         )
         self.reset()
@@ -44,10 +51,11 @@ class Arm:
         self.path=deque()
         self.duration=0
         self.wait=0
+        self.lifted=False
         self.command(HOME)
         if not self.reachable:
             raise RuntimeError("Invalid home pose")
-        self.data.ctrl[:] = self.data.qpos[:] = self.goal
+        self.data.ctrl[:] = self.data.qpos[:6] = self.goal
         mj.mj_forward(self.m, self.data)
 
     def solve(self, target, seed=None):
@@ -61,15 +69,16 @@ class Arm:
         pan = -np.arctan2(xyz[1], xyz[0] - 0.0388353)
         seeds = [self.goal[:4] if seed is None else seed[:4], [pan, -0.5, 0.3, 0.9], [pan, 0.5, -1.45, 0.6]]
         for seed in seeds:
-            q = d.qpos
+            q = d.qpos[:6]
             q[:4] = np.clip(seed, *self.bounds[:, :4])
             q[4:] = roll, jaw
+            d.qpos[6:9]=[1,1,1]  # object contact is evaluated during physics, not IK
             for _ in range(60):
                 mj.mj_forward(m, d)
                 err = xyz - d.site_xpos[self.site]
                 tilt = pitch - q[1:4].sum()
                 if np.linalg.norm(err) < 0.00005 and abs(tilt) < 0.0005:
-                    if not any(c.dist < -0.0001 for c in d.contact):
+                    if not any(c.dist < -0.0001 and self.m.geom("block").id not in c.geom for c in d.contact):
                         return q.copy()
                     break
                 mj.mj_jacSite(m, d, jac, None, self.site)
@@ -137,20 +146,26 @@ class Arm:
             if on_step:
                 on_step(self)
             mj.mj_step(m, d)
+            self.lifted |= bool(d.qpos[8]>.04)
         mj.mj_forward(m, d)
 
     def state(self):
         d = self.data
         pos = d.site_xpos[self.site] * 1000
+        block=d.qpos[6:9]*1000
+        placed=bool(self.lifted and np.linalg.norm(block[:2]-[225,66])<12 and block[2]<17
+                    and np.linalg.norm(d.qvel[6:9])<.015 and d.qpos[5]>.3)
         return {
+            "placed":placed, "lifted":self.lifted,
             "actual": pos.tolist(),
             "motion": {"total":self.duration, "left":len(self.path), "active":bool(self.wait or self.path)},
             "error": float(np.linalg.norm(pos - self.target[:3])),
-            "angles": np.rad2deg(d.qpos).tolist(),
+            "angles": np.rad2deg(d.qpos[:6]).tolist(),
             "target": self.target.tolist(),
             "reachable": self.reachable,
             "paused": self.paused,
             "time": d.time,
-            "contact": d.ncon > 0,
+            "contact": any(self.m.geom("table").id not in c.geom for c in d.contact),
+            "cube": (d.qpos[6:9]*1000).tolist(),
             "bodies": np.c_[d.xpos, d.xquat].tolist(),
         }

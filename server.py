@@ -13,6 +13,7 @@ import mujoco as mj
 import numpy as np
 from aiohttp import web
 
+from motion import PICK_PLACE
 from arm import HOME, LIMITS, ROOT, Arm, load_model
 
 
@@ -31,7 +32,7 @@ def scene(model):
             faces = model.mesh_face[f : f + model.mesh_facenum[index]].astype("<u4")
             meshes[index] = [vertices.size, faces.size]
             parts.extend([vertices.tobytes(), faces.tobytes()])
-        mat = model.material(int(g.matid[0]))
+        mat = model.material(int(g.matid[0])) if g.matid[0]>=0 else None
         shapes.append(
             {
                 "body": int(g.bodyid[0]),
@@ -40,15 +41,17 @@ def scene(model):
                 "pos": g.pos.tolist(),
                 "quat": g.quat.tolist(),
                 "size": g.size.tolist(),
-                "dark": bool(mat.rgba[0] < 0.5),
+                "dark": bool(mat and mat.rgba[0] < 0.5),
+                "object": g.name,
             }
         )
     meta = json.dumps(
         {
             "shapes": shapes,
             "meshes": list(meshes.items()),
-            "joints": np.rad2deg(model.jnt_range).tolist(),
+            "joints": np.rad2deg(model.jnt_range[:6]).tolist(),
             "home": HOME,
+            "pick": PICK_PLACE,
             "limits": LIMITS.tolist(),
             "version": mj.__version__,
             "hz": round(1 / model.opt.timestep),
@@ -122,7 +125,7 @@ def create_app():
             raise web.HTTPUnsupportedMediaType()
         try:
             cmd = await request.json()
-            if not isinstance(cmd, dict) or set(cmd) - {"target", "paused", "reset", "path", "stop"}:
+            if not isinstance(cmd, dict) or set(cmd) - {"target", "paused", "reset", "path", "stop","demo"}:
                 raise ValueError("Unknown command")
             if any(type(cmd[k]) is not bool for k in ("paused", "reset", "stop") if k in cmd):
                 raise ValueError("Expected boolean")
@@ -132,7 +135,10 @@ def create_app():
             last += steps * dt
             # Idle tabs don't accrue an unbounded physics backlog.
             arm.advance(min(steps, int(0.25 / dt)))
-            if "path" in cmd:
+            if cmd=={"demo":True}:
+                arm.reset()
+                arm.play(PICK_PLACE)
+            elif "path" in cmd:
                 path=cmd["path"]
                 if set(cmd)!={"path"} or not isinstance(path,dict) or set(path)!={"points","speed","acceleration","arc"}:
                     raise ValueError("Invalid path")
