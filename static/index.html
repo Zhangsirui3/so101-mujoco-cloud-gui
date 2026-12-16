@@ -69,7 +69,7 @@
         </div>
       </section>
       <section class="panel">
-        <nav id="modes"><button class="chosen" data-mode="manual">控制</button><button data-mode="planner">轨迹</button></nav>
+        <nav id="modes"><button class="chosen" data-mode="manual">控制</button><button data-mode="planner">轨迹</button><button data-mode="vision">相机</button></nav>
         <div id="message" role="alert"></div>
         <div id="manual" class="mode">
         <div class="panelTitle">
@@ -100,6 +100,12 @@
           <label>速度上限 · mm/s<input id="speed" type="number" min="10" max="250" value="100"></label>
           <label>加速度上限 · mm/s²<input id="acc" type="number" min="50" max="1500" value="400"></label>
           <div class="bar"><button class="primary" id="play">执行轨迹</button><button id="halt">停止</button></div>
+        </div>
+        <div class="mode" id="vision" hidden>
+        <div class="panelTitle"><h2>仿真相机</h2><select id="depth"><option value="0">RGB</option><option value="1">Depth</option></select></div>
+        <figure><img id="front" alt="第三人称相机"><figcaption>FRONT</figcaption></figure>
+        <figure><img id="wrist_cam" alt="腕部相机"><figcaption>WRIST</figcaption></figure>
+        <small id="sensor">256 × 192 · 深度预览近白远黑，1 m 截止</small>
         </div>
       </section>
       <section class="joints">

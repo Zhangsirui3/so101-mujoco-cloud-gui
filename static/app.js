@@ -243,3 +243,21 @@ $('#play').onclick=()=>{
  issue({path:{points:waypoints,speed:+$('#speed').value,acceleration:+$('#acc').value,arc:+$('#curve').value*+$('#sag').value}})
 }
 $('#halt').onclick=()=>issue({stop:true})
+async function preview(){
+ if(!$('#vision').hidden && !document.hidden && connected){
+   try{
+     const mode=$('#depth').value
+     await Promise.all(['front','wrist_cam'].map(async name=>{
+       const el=$('#'+name)
+       const res=await fetch('/camera/'+name+'?depth='+mode)
+       if(!res.ok)throw Error('相机未就绪，请检查 EGL 配置')
+       const prev=el.src
+       el.src=URL.createObjectURL(await res.blob())
+       if(prev)URL.revokeObjectURL(prev)
+     }))
+     $('#sensor').textContent='256 × 192 · 深度预览近白远黑，1 m 截止'
+   }catch(e){$('#sensor').textContent=e.message}
+ }
+ setTimeout(preview,250)
+}
+preview()

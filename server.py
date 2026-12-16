@@ -1,5 +1,11 @@
 """Single-user, headless physics server with a same-origin browser client."""
 
+import os
+import sys
+
+if sys.platform.startswith("linux"):
+    os.environ.setdefault("MUJOCO_GL", "egl")
+
 import argparse
 import asyncio
 import gzip
@@ -13,6 +19,7 @@ import mujoco as mj
 import numpy as np
 from aiohttp import web
 
+from cameras import Cameras,VIEWS,encode
 from motion import PICK_PLACE
 from arm import HOME, LIMITS, ROOT, Arm, load_model
 
@@ -69,10 +76,12 @@ def source_zip():
         "README.md",
         "CLAUDE.md",
         ".devcontainer/devcontainer.json",
+        ".devcontainer/Dockerfile",
         ".vscode/tasks.json",
         "requirements.txt",
         "arm.py",
         "motion.py",
+        "cameras.py",
         "server.py",
         "test_arm.py",
         ".gitignore",
@@ -101,8 +110,29 @@ def create_app():
     model = load_model()
     arm = Arm(model)
     geometry = scene(model)
+    cameras=Cameras(model)
     last = time.monotonic()
     app = web.Application(client_max_size=2048)
+
+    async def cleanup(app):
+        cameras.close()
+    app.on_cleanup.append(cleanup)
+
+    async def camera(request):
+        name=request.match_info["view"]
+        if name not in VIEWS:
+            raise web.HTTPNotFound()
+        depth=request.query.get("depth")=="1"
+        try:
+            pixels=await asyncio.wrap_future(cameras.capture(arm.data.qpos,name,depth))
+        except Exception as exc:
+            raise web.HTTPServiceUnavailable(text="相机不可用，请检查 OpenGL / EGL 设置") from exc
+        if depth:
+            # Near objects are bright. Sensor output is metric depth, not this preview.
+            pixels=(255-np.minimum(pixels.astype(float)*.255,255)).astype("uint8")
+        return web.Response(body=encode(pixels),content_type="image/png",headers={"Cache-Control":"no-store"})
+
+    app.router.add_get("/camera/{view}",camera)
 
     async def index(request):
         return web.FileResponse(ROOT / "static/index.html")

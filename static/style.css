@@ -713,3 +713,7 @@ button.primary:hover:enabled{background:#3b4653}
 #points button{float:right;border:0;background:transparent;height:30px;padding:0 5px}
 #message:not(:empty){padding:9px;border-radius:7px;background:#fff0df;color:#993c11;font-size:13px;margin-bottom:10px;overflow-wrap:anywhere}
 #blockstate{position:absolute;top:50px;left:24px;color:#066398;font:12px var(--mono)}@media(max-width:790px){#blockstate{top:52px;left:14px}}
+#depth{padding:6px 12px;border-radius:6px;background:white;border:1px solid var(--line);font:13px var(--mono)}
+figure{margin:12px auto;position:relative;width:min(100%,310px);background:#202934;aspect-ratio:4/3;border-radius:8px;overflow:hidden}
+figcaption{position:absolute;top:9px;left:10px;color:white;letter-spacing:1.5px;font:11px var(--mono);background:#14212faa;padding:4px;border-radius:3px}
+figure img{width:100%;display:block}

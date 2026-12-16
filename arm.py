@@ -27,6 +27,16 @@ def load_model():
                   friction=[2,.008,.001],solref=[.01,1],priority=2)
     spec.worldbody.add_geom(name="zone",type=mj.mjtGeom.mjGEOM_CYLINDER, size=[.034,.0001,0],
                            pos=[.225,.066,.0001],rgba=[.2,.72,.45,1],group=1,contype=0,conaffinity=0)
+    eye=np.array([.46,-.52,.42])
+    z=eye-np.array([.15,0,.125])
+    z/=np.linalg.norm(z)
+    x=np.cross([0,0,1],z)
+    x/=np.linalg.norm(x)
+    quat=np.empty(4)
+    mj.mju_mat2Quat(quat,np.column_stack((x,np.cross(z,x),z)).flatten())
+    spec.worldbody.add_camera(name="front",pos=eye,quat=quat,fovy=38)
+    spec.worldbody.add_light(pos=[.25,-.3,.85],dir=[0,.3,-1],diffuse=[.65,.65,.65])
+    spec.visual.quality.offsamples=1
     return spec.compile()
 
 
