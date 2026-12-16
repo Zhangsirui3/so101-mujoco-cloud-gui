@@ -1,0 +1,10 @@
+{
+  "name": "SO-101 MuJoCo GUI",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "containerEnv": { "MUJOCO_GL": "disable" },
+  "postCreateCommand": "python -m venv .venv && .venv/bin/python -m pip install -r requirements.txt",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "SO-101 GUI", "onAutoForward": "notify", "protocol": "http" }
+  }
+}

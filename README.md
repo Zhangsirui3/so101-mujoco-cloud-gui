@@ -4,23 +4,55 @@
 
 ![SO-101 浏览器控制面板](static/preview.png)
 
-## 运行
+## 在 VS Code 中打开
 
-使用 Python 3.12，在项目根目录下执行以下命令。
+用拥有此私有仓库权限的 GitHub 账号克隆项目。仿真运行所需的代码、模型、网格和浏览器依赖都在主仓库中，普通克隆即可。
 
 ```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m unittest -v
-python server.py
+git clone https://github.com/Zhangsirui3/so101-mujoco-cloud-gui.git
+cd so101-mujoco-cloud-gui
+code .
 ```
 
-本地访问 <http://127.0.0.1:3000/>。在 Codex Cloud 等已配置身份验证的环境中，用以下命令监听端口，随后打开环境提供的 3000 端口 HTTP 预览。
+如果终端没有 `code` 命令，使用 VS Code 的「文件 → 打开文件夹」选择仓库根目录。在此目录启动 Claude Code，即可加载 [CLAUDE.md](CLAUDE.md) 中的开发上下文。用 `/memory` 可检查已加载的项目指令。
+
+### 云端运行（GitHub Codespaces）
+
+1. 在 GitHub 仓库点 **Code → Codespaces → Create codespace on main**。首次创建时，开发容器安装 Python 3.12 环境和项目依赖。使用 Codespaces 会消耗 GitHub 的计算和存储配额。
+2. 安装完成后，打开 VS Code 命令面板，执行 `Tasks: Run Task`，选择 `SO-101: Run GUI`。
+3. 在 **Ports** 面板找到端口 `3000`，保持 **Private**，点击 **Open in Browser**。结束时停止 Codespace，避免持续消耗计算时间。
+
+### 本地运行（Python 3.12）
+
+在根目录打开终端。Linux 和 macOS 执行以下命令。
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest -v
+.venv/bin/python server.py
+```
+
+Windows PowerShell 可直接使用虚拟环境中的解释器，无需修改执行策略。
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest -v
+.\.venv\Scripts\python.exe server.py
+```
+
+打开 <http://127.0.0.1:3000/>，用 Ctrl+C 停止。初始化后也可以在 VS Code 命令面板中运行 `SO-101: Test` 或 `SO-101: Run GUI`。本地和云端使用同一份界面与仿真代码。
+
+### 在 Codex Cloud 中预览
+
+在已安装依赖的环境运行以下命令。若使用上面的虚拟环境，将 `python` 换成 `.venv/bin/python`。
 
 ```bash
 python server.py --host 0.0.0.0 --port 3000
 ```
+
+在当前任务的 **HTTP Previews** 下打开端口 **3000**。预览仅对环境所有者开放。若遇到 `401 Sign in required`，使用登录同一 ChatGPT 账号的浏览器，从任务内重新打开。若环境休眠后出现连接失败，检查服务是否仍在监听，必要时重新运行启动命令。浏览器仅显示数值时，请检查 WebGL 2 支持。GitHub 仓库页面和 GitHub Pages 无法直接执行 Python 物理后端。
 
 这是单用户演示，同一服务的所有标签页共享一条机械臂。应用自身没有认证，控制接口和源码下载都应放在受信的网络或有身份验证的反向代理后面。仅用于仿真，不含实体机械臂通信。
 

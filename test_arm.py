@@ -1,4 +1,6 @@
+import io
 import unittest
+import zipfile
 
 import numpy as np
 from aiohttp.test_utils import AioHTTPTestCase
@@ -79,6 +81,29 @@ class PhysicsTests(unittest.TestCase):
 class WebTests(AioHTTPTestCase):
     async def get_application(self):
         return create_app()
+
+    async def test_source_download(self):
+        response = await self.client.get("/source.zip")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.content_type, "application/zip")
+        with zipfile.ZipFile(io.BytesIO(await response.read())) as archive:
+            prefix = "so101-mujoco-cloud-gui/"
+            names = set(archive.namelist())
+            for file in (
+                "README.md",
+                "CLAUDE.md",
+                ".devcontainer/devcontainer.json",
+                ".vscode/tasks.json",
+                "model/so101.xml",
+                "static/app.js",
+                "requirements.txt",
+                "arm.py",
+                "server.py",
+            ):
+                self.assertIn(prefix + file, names)
+            for name in names:
+                self.assertTrue(name.startswith(prefix))
+                self.assertFalse({".git", ".venv", "upstream"} & set(name.split("/")))
 
     async def test_api(self):
         for body in (

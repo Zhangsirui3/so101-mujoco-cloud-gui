@@ -64,6 +64,9 @@ def source_zip():
     # Explicit allowlist keeps local configuration and Git metadata out of downloads.
     files = [
         "README.md",
+        "CLAUDE.md",
+        ".devcontainer/devcontainer.json",
+        ".vscode/tasks.json",
         "requirements.txt",
         "arm.py",
         "server.py",
@@ -84,7 +87,9 @@ def source_zip():
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         for p in paths:
             if p.is_file() and not p.is_symlink():
-                archive.write(p, "so101-mujoco-cloud/" + p.relative_to(ROOT).as_posix())
+                archive.write(
+                    p, "so101-mujoco-cloud-gui/" + p.relative_to(ROOT).as_posix()
+                )
     return output.getvalue()
 
 
@@ -106,7 +111,7 @@ def create_app():
             body=await asyncio.to_thread(source_zip),
             content_type="application/zip",
             headers={
-                "Content-Disposition": 'attachment; filename="so101-mujoco-cloud.zip"'
+                "Content-Disposition": 'attachment; filename="so101-mujoco-cloud-gui.zip"'
             },
         )
 
