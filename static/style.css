@@ -728,3 +728,7 @@ figure img{width:100%;display:block}
 #packing{width:100%;accent-color:var(--accent);margin-top:10px}
 #packingState{display:block;margin:10px 0}
 #getFile{color:var(--green);border:1px solid currentColor;padding:9px;border-radius:7px}
+#bridge{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;padding:14px;align-items:center;background:#fff5ed}
+#bridge strong{color:#b43711}
+#readback{flex:1;min-width:200px;font:13px var(--mono);white-space:pre-wrap}
+#jog{background:#af3d13;color:white}

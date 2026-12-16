@@ -123,6 +123,8 @@ function enable(value) {
 function show(s) {
   $('#blockstate').textContent=(s.placed?'放置成功':s.cube[2]>35?'已抬升':'方块')+'  ·  Z '+s.cube[2].toFixed(1)+' mm'
   renderCapture(s.recording,s.export)
+  $('#bridge').hidden=!s.bridge
+  $('#bridgeMode').textContent=s.bridge==='live'?'真机 · 单步模式':'模拟桥接 · 无硬件' 
   latest=s
   $('#progress').textContent=s.motion.active?Math.round(100*(1-s.motion.left/s.motion.total))+'%':s.motion.total?'已完成':'待命'
   $('#play').disabled=s.motion.active
@@ -298,3 +300,19 @@ $('#record').onclick=()=>issue(latest?.recording.active?{finish:true}:{record:$(
 $('#auto').onclick=()=>issue({capture_demo:true})
 $('#export').onclick=()=>issue({export:$('#withDepth').checked})
 $('#recBadge').onclick=()=>$('[data-mode=capture]').click()
+
+async function jog(read){
+  const step=$('#jog'), box=$('#readback')
+  step.disabled=true
+  $('#read').disabled=true
+  try{
+    const res=await fetch('/jog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(read?{read:true}:{step:latest.target}), signal:AbortSignal.timeout(3000)})
+    if(!res.ok)throw Error(await res.text())
+    const state=await res.json()
+    box.textContent='J1–5 (°) / 夹爪 (%)   '+state.position.map(v=>v.toFixed(1)).join('  ')
+    step.disabled=false
+  }catch(e){box.textContent=e.message}
+  finally{$('#read').disabled=false}
+}
+$('#jog').onclick=()=>jog(false)
+$('#read').onclick=()=>jog(true)

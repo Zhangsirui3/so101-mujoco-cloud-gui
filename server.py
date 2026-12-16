@@ -85,6 +85,8 @@ def source_zip():
         "cameras.py",
         "dataset.py",
         "recording.py",
+        "bridge.py",
+        "requirements-hardware.txt",
         "server.py",
         "test_arm.py",
         ".gitignore",
@@ -109,7 +111,7 @@ def source_zip():
     return output.getvalue()
 
 
-def create_app(record_root=None):
+def create_app(record_root=None,bridge=None,port=3000):
     model = load_model()
     arm = Arm(model)
     geometry = scene(model)
@@ -119,6 +121,9 @@ def create_app(record_root=None):
     auto_end=None
     last = time.monotonic()
     app = web.Application(client_max_size=2048)
+
+    if bridge:
+        bridge.install(app,arm,port)
 
     async def cleanup(app):
         if export.job:
@@ -233,6 +238,7 @@ def create_app(record_root=None):
         except (ValueError, OverflowError, RecursionError) as exc:
             raise web.HTTPBadRequest(text=str(exc)[:100]) from exc
         state=arm.state()
+        state["bridge"]=("live" if bridge.robot else "mock") if bridge else None
         state["recording"]=recorder.state()
         state["recording"]["auto"]=bool(auto_end)
         state["export"]=export.status

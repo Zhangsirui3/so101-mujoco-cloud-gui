@@ -35,6 +35,11 @@
       </div>
     </header>
     <main>
+      <section id="bridge" hidden>
+        <strong id="bridgeMode"></strong>
+        <output id="readback">请先读取关节位置</output>
+        <button id="read">读取位置</button><button id="jog" disabled>向当前目标单步</button>
+      </section>
       <section class="workspace">
         <div id="stage">
           <div class="corner"><b class="live"></b><span id="engine">MuJoCo</span></div>
