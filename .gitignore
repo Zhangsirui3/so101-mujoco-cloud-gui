@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 *.log
 .DS_Store
+recordings/
+*.npz
+*.zip
+.venv-*/

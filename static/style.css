@@ -717,3 +717,14 @@ button.primary:hover:enabled{background:#3b4653}
 figure{margin:12px auto;position:relative;width:min(100%,310px);background:#202934;aspect-ratio:4/3;border-radius:8px;overflow:hidden}
 figcaption{position:absolute;top:9px;left:10px;color:white;letter-spacing:1.5px;font:11px var(--mono);background:#14212faa;padding:4px;border-radius:3px}
 figure img{width:100%;display:block}
+#recBadge{position:absolute;left:22px;top:80px;background:#aa2926;color:white;font:600 12px var(--mono);height:28px;border:none}
+#episodes{min-height:96px;max-height:160px;overflow:auto;background:#f6f8fa;border-radius:8px;margin-bottom:7px}
+#episodes:empty:before{content:'点击「录制抓取示例」体验完整流程';display:block;text-align:center;font-size:12px;line-height:96px;color:var(--sub)}
+#episodes div{display:flex;align-items:center;gap:7px;padding:5px 9px;font-size:13px}
+#episodes span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#episodes button{font-size:12px;padding:0 7px;height:26px}
+#capture label.check{justify-content:flex-start;gap:8px;margin:10px 0 14px}
+#capture .check input{width:auto;accent-color:var(--accent)}
+#packing{width:100%;accent-color:var(--accent);margin-top:10px}
+#packingState{display:block;margin:10px 0}
+#getFile{color:var(--green);border:1px solid currentColor;padding:9px;border-radius:7px}

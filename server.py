@@ -20,6 +20,7 @@ import numpy as np
 from aiohttp import web
 
 from cameras import Cameras,VIEWS,encode
+from recording import Recorder,Export
 from motion import PICK_PLACE
 from arm import HOME, LIMITS, ROOT, Arm, load_model
 
@@ -82,6 +83,8 @@ def source_zip():
         "arm.py",
         "motion.py",
         "cameras.py",
+        "dataset.py",
+        "recording.py",
         "server.py",
         "test_arm.py",
         ".gitignore",
@@ -106,15 +109,22 @@ def source_zip():
     return output.getvalue()
 
 
-def create_app():
+def create_app(record_root=None):
     model = load_model()
     arm = Arm(model)
     geometry = scene(model)
     cameras=Cameras(model)
+    recorder=Recorder(record_root)
+    export=Export(record_root or ROOT/"recordings")
+    auto_end=None
     last = time.monotonic()
     app = web.Application(client_max_size=2048)
 
     async def cleanup(app):
+        if export.job:
+            await export.job
+        if recorder.current:
+            recorder.stop()
         cameras.close()
     app.on_cleanup.append(cleanup)
 
@@ -149,13 +159,20 @@ def create_app():
             },
         )
 
+    async def download_dataset(request):
+        if export.status["phase"]!="ready":
+            raise web.HTTPNotFound()
+        return web.FileResponse(export.result,headers={"Content-Disposition":'attachment; filename="so101-dataset.zip"',"Cache-Control":"no-store"})
+
+    app.router.add_get("/dataset.zip", download_dataset)
+
     async def sync(request):
-        nonlocal last
+        nonlocal last,auto_end
         if request.content_type != "application/json":
             raise web.HTTPUnsupportedMediaType()
         try:
             cmd = await request.json()
-            if not isinstance(cmd, dict) or set(cmd) - {"target", "paused", "reset", "path", "stop","demo"}:
+            if not isinstance(cmd, dict) or set(cmd) - {"target", "paused", "reset", "path", "stop","demo","record","finish","remove","export","capture_demo"}:
                 raise ValueError("Unknown command")
             if any(type(cmd[k]) is not bool for k in ("paused", "reset", "stop") if k in cmd):
                 raise ValueError("Expected boolean")
@@ -164,8 +181,39 @@ def create_app():
             steps = int((now - last) / dt)
             last += steps * dt
             # Idle tabs don't accrue an unbounded physics backlog.
-            arm.advance(min(steps, int(0.25 / dt)))
-            if cmd=={"demo":True}:
+            steps=min(steps, int(0.25 / dt))
+            if auto_end is not None and not arm.paused:
+                steps=min(steps,auto_end)
+                auto_end-=steps
+            arm.advance(steps,recorder.sample)
+            if auto_end==0 or not recorder.current:
+                if auto_end==0 and recorder.current:
+                    recorder.stop()
+                auto_end=None
+            if len(cmd)>1 and set(cmd)-{"target","paused"}:
+                raise ValueError("请一次发送一条指令")
+            if recorder.current and any(k in cmd for k in ("reset","demo","capture_demo")):
+                raise ValueError("请先结束录制，再复位或演示")
+            if auto_end and set(cmd)-{"paused","finish"}:
+                raise ValueError("演示录制中，请先结束录制")
+            if "record" in cmd:
+                recorder.start(cmd["record"])
+            elif "finish" in cmd:
+                recorder.stop()
+                auto_end=None
+            elif "remove" in cmd:
+                if export.busy:
+                    raise ValueError("导出完成后再删除")
+                recorder.remove(cmd["remove"])
+                export.status={"phase":"idle"}
+            elif "export" in cmd:
+                export.start(recorder,cameras,cmd["export"])
+            elif cmd=={"capture_demo":True}:
+                recorder.start("Pick up the blue cube and place it on the green target.")
+                arm.reset()
+                arm.play(PICK_PLACE)
+                auto_end=1640
+            elif cmd=={"demo":True}:
                 arm.reset()
                 arm.play(PICK_PLACE)
             elif "path" in cmd:
@@ -184,7 +232,11 @@ def create_app():
                     arm.paused = cmd["paused"]
         except (ValueError, OverflowError, RecursionError) as exc:
             raise web.HTTPBadRequest(text=str(exc)[:100]) from exc
-        return web.json_response(arm.state(), headers={"Cache-Control": "no-store"})
+        state=arm.state()
+        state["recording"]=recorder.state()
+        state["recording"]["auto"]=bool(auto_end)
+        state["export"]=export.status
+        return web.json_response(state, headers={"Cache-Control": "no-store"})
 
     app.router.add_get("/", index)
     app.router.add_get("/scene", get_scene)
@@ -199,4 +251,4 @@ if __name__ == "__main__":
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=3000)
     args = parser.parse_args()
-    web.run_app(create_app(), host=args.host, port=args.port, access_log=None)
+    web.run_app(create_app(ROOT/"recordings"), host=args.host, port=args.port, access_log=None)

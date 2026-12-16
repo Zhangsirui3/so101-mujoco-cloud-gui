@@ -122,6 +122,7 @@ function enable(value) {
 }
 function show(s) {
   $('#blockstate').textContent=(s.placed?'放置成功':s.cube[2]>35?'已抬升':'方块')+'  ·  Z '+s.cube[2].toFixed(1)+' mm'
+  renderCapture(s.recording,s.export)
   latest=s
   $('#progress').textContent=s.motion.active?Math.round(100*(1-s.motion.left/s.motion.total))+'%':s.motion.total?'已完成':'待命'
   $('#play').disabled=s.motion.active
@@ -261,3 +262,39 @@ async function preview(){
  setTimeout(preview,250)
 }
 preview()
+let savedKey=''
+function renderCapture(r,job){
+ const busy=job.phase==='rendering'
+ $('#recBadge').hidden=!r.active
+ $('#recBadge').textContent='● REC  '+(r.frames/r.fps).toFixed(1)+' s'
+ $('#recState').textContent=r.full?'已录满':r.active?r.frames+' 帧':'10 Hz'
+ $('#capacity').textContent=r.saved+' / '+r.limit+' 帧'
+ $('#record').textContent=r.active?'结束并保存':'开始录制'
+ $('#record').disabled=r.saved>=r.limit
+ $('#auto').disabled=r.active || r.limit-r.saved<82
+ $('#task').disabled=r.active
+ $('#export').disabled=busy||!r.saved||r.active
+ $('#packing').hidden=!busy
+ $('#packing').max=job.total||1
+ $('#packing').value=job.done||0
+ $('#getFile').hidden=job.phase!=='ready'
+ $('#packingState').textContent=({rendering:'渲染中 '+job.done+' / '+job.total+' 帧',ready:'已生成 '+job.total+' 帧。修改片段后请重新生成。',failed:'生成失败，请检查 EGL 依赖和服务器日志。可重新生成。',idle:'片段仅保存在当前服务器，请及时下载。'})[job.phase]
+ const key=JSON.stringify(r.episodes)
+ if(savedKey!==key){
+  savedKey=key
+  $('#episodes').replaceChildren()
+  r.episodes.forEach((ep,i)=>{
+    const div=document.createElement('div'),label=document.createElement('span'),del=document.createElement('button')
+    label.textContent=(i+1)+' · '+ep.frames+' 帧 · '+ep.task
+    label.title=ep.task
+    del.textContent='删除'
+    del.onclick=()=>{if(confirm('删除此片段？本地片段无法撤销。'))issue({remove:ep.id})}
+    div.append(label,del)
+    $('#episodes').append(div)
+  })
+ }
+}
+$('#record').onclick=()=>issue(latest?.recording.active?{finish:true}:{record:$('#task').value})
+$('#auto').onclick=()=>issue({capture_demo:true})
+$('#export').onclick=()=>issue({export:$('#withDepth').checked})
+$('#recBadge').onclick=()=>$('[data-mode=capture]').click()
