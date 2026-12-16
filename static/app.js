@@ -32,15 +32,17 @@ function setControls(values) {
     range.style.setProperty('--v', (100 * (v - range.min)) / (range.max - range.min) + '%')
   })
 }
-let waypoints=[], latest, messageTimer
-function message(text){
-  $('#message').textContent=text
+let waypoints = [],
+  latest,
+  messageTimer
+function message(text) {
+  $('#message').textContent = text
   clearTimeout(messageTimer)
-  messageTimer=setTimeout(()=>$('#message').textContent='',5000)
+  messageTimer = setTimeout(() => ($('#message').textContent = ''), 5000)
 }
-function issue(cmd){
-  if(!connected)return
-  pending=cmd
+function issue(cmd) {
+  if (!connected) return
+  pending = cmd
 }
 function send(values) {
   setControls(values)
@@ -105,14 +107,14 @@ function build(info) {
     setControls(info.home)
   }
   setControls(info.home)
-  $('#demo').onclick=()=>{
-    waypoints=info.pick
+  $('#demo').onclick = () => {
+    waypoints = info.pick
     list()
-    $('#curve').value='0'
+    $('#curve').value = '0'
     $('#curve').onchange()
-    $('#speed').value=100
-    $('#acc').value=400
-    issue({demo:true})
+    $('#speed').value = 100
+    $('#acc').value = 400
+    issue({ demo: true })
   }
 }
 
@@ -121,14 +123,22 @@ function enable(value) {
   for (const el of document.querySelectorAll('fieldset,#pause,#reset')) el.disabled = !value
 }
 function show(s) {
-  $('#blockstate').textContent=(s.placed?'放置成功':s.cube[2]>35?'已抬升':'方块')+'  ·  Z '+s.cube[2].toFixed(1)+' mm'
-  renderCapture(s.recording,s.export)
-  $('#bridge').hidden=!s.bridge
-  $('#bridgeMode').textContent=s.bridge==='live'?'真机 · 单步模式':'模拟桥接 · 无硬件' 
-  latest=s
-  $('#progress').textContent=s.motion.active?Math.round(100*(1-s.motion.left/s.motion.total))+'%':s.motion.total?'已完成':'待命'
-  $('#play').disabled=s.motion.active
-  $('#halt').disabled=!s.motion.active
+  $('#blockstate').textContent =
+    (s.placed ? '放置成功' : s.cube[2] > 35 ? '已抬升' : '方块') +
+    '  ·  Z ' +
+    s.cube[2].toFixed(1) +
+    ' mm'
+  renderCapture(s.recording, s.export)
+  $('#bridge').hidden = !s.bridge
+  $('#bridgeMode').textContent = s.bridge === 'live' ? '真机 · 单步模式' : '模拟桥接 · 无硬件'
+  latest = s
+  $('#progress').textContent = s.motion.active
+    ? Math.round(100 * (1 - s.motion.left / s.motion.total)) + '%'
+    : s.motion.total
+      ? '已完成'
+      : '待命'
+  $('#play').disabled = s.motion.active
+  $('#halt').disabled = !s.motion.active
 
   if (!connected) enable(true)
   if (!Object.keys(pending).length && s.target.some((v, i) => v !== targets[i])) setControls(s.target)
@@ -173,9 +183,9 @@ async function sync() {
       body: JSON.stringify(cmd),
       signal: AbortSignal.timeout(5000),
     })
-    if(res.status===400 || res.status===409){
+    if (res.status === 400 || res.status === 409) {
       message(await res.text())
-      setTimeout(sync,40)
+      setTimeout(sync, 40)
       return
     }
     if (!res.ok) throw Error('HTTP ' + res.status)
@@ -215,104 +225,213 @@ try {
   $('#loading').textContent = '模型载入失败，请刷新页面重试。'
 }
 
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
-  for(const div of document.querySelectorAll('.mode')) div.hidden=div.id!==b.dataset.mode
-  for(const tab of document.querySelectorAll('[data-mode]'))tab.classList.toggle('chosen',tab===b)
-})
-function list(){
+document.querySelectorAll('[data-mode]').forEach(
+  (b) =>
+    (b.onclick = () => {
+      for (const div of document.querySelectorAll('.mode')) div.hidden = div.id !== b.dataset.mode
+      for (const tab of document.querySelectorAll('[data-mode]'))
+        tab.classList.toggle('chosen', tab === b)
+    }),
+)
+function list() {
   $('#points').replaceChildren()
-  waypoints.forEach((p,i)=>{
-    const li=document.createElement('li'), button=document.createElement('button')
-    li.textContent=p.map(Math.round).join('  ')
-    button.textContent='×'
-    button.setAttribute('aria-label','删除第 '+(i+1)+' 个点')
-    button.onclick=()=>{waypoints.splice(i,1);list()}
+  waypoints.forEach((p, i) => {
+    const li = document.createElement('li'),
+      button = document.createElement('button')
+    li.textContent = p.map(Math.round).join('  ')
+    button.textContent = '×'
+    button.setAttribute('aria-label', '删除第 ' + (i + 1) + ' 个点')
+    button.onclick = () => {
+      waypoints.splice(i, 1)
+      list()
+    }
     li.append(button)
     $('#points').append(li)
   })
 }
-$('#append').onclick=()=>{
- if(!latest?.reachable || latest.motion.active)return message('请先移动到可达的目标并等待轨迹结束')
- if(waypoints.length>=20)return message('最多 20 个点')
- waypoints.push([...targets])
- list()
+$('#append').onclick = () => {
+  if (!latest?.reachable || latest.motion.active) return message('请先移动到可达的目标并等待轨迹结束')
+  if (waypoints.length >= 20) return message('最多 20 个点')
+  waypoints.push([...targets])
+  list()
 }
-$('#sample').onclick=()=>{waypoints=[[320,60,180,35,20,45],[240,100,230,25,0,45],[...preset[0]]];list()}
-$('#clear').onclick=()=>{waypoints=[];list()}
-$('#curve').onchange=()=>$('#sag').disabled=!+$('#curve').value
-$('#play').onclick=()=>{
- if(!waypoints.length)return message('请先添加路径点或载入示例')
- if($('#trail').getAttribute('aria-pressed')==='false')$('#trail').click()
- issue({path:{points:waypoints,speed:+$('#speed').value,acceleration:+$('#acc').value,arc:+$('#curve').value*+$('#sag').value}})
+$('#sample').onclick = () => {
+  waypoints = [[320, 60, 180, 35, 20, 45], [240, 100, 230, 25, 0, 45], [...preset[0]]]
+  list()
 }
-$('#halt').onclick=()=>issue({stop:true})
-async function preview(){
- if(!$('#vision').hidden && !document.hidden && connected){
-   try{
-     const mode=$('#depth').value
-     await Promise.all(['front','wrist_cam'].map(async name=>{
-       const el=$('#'+name)
-       const res=await fetch('/camera/'+name+'?depth='+mode)
-       if(!res.ok)throw Error('相机未就绪，请检查 EGL 配置')
-       const prev=el.src
-       el.src=URL.createObjectURL(await res.blob())
-       if(prev)URL.revokeObjectURL(prev)
-     }))
-     $('#sensor').textContent='256 × 192 · 深度预览近白远黑，1 m 截止'
-   }catch(e){$('#sensor').textContent=e.message}
- }
- setTimeout(preview,250)
+$('#clear').onclick = () => {
+  waypoints = []
+  list()
+}
+$('#curve').onchange = () => ($('#sag').disabled = !+$('#curve').value)
+$('#play').onclick = () => {
+  if (!waypoints.length) return message('请先添加路径点或载入示例')
+  if ($('#trail').getAttribute('aria-pressed') === 'false') $('#trail').click()
+  issue({
+    path: {
+      points: waypoints,
+      speed: +$('#speed').value,
+      acceleration: +$('#acc').value,
+      arc: +$('#curve').value * +$('#sag').value,
+    },
+  })
+}
+$('#halt').onclick = () => issue({ stop: true })
+async function preview() {
+  if (!$('#vision').hidden && !document.hidden && connected) {
+    try {
+      const mode = $('#depth').value
+      await Promise.all(
+        ['front', 'wrist_cam'].map(async (name) => {
+          const el = $('#' + name)
+          const res = await fetch('/camera/' + name + '?depth=' + mode)
+          if (!res.ok) throw Error('相机未就绪，请检查 EGL 配置')
+          const prev = el.src
+          el.src = URL.createObjectURL(await res.blob())
+          if (prev) URL.revokeObjectURL(prev)
+        }),
+      )
+      $('#sensor').textContent = '256 × 192 · 深度预览近白远黑，1 m 截止'
+    } catch (e) {
+      $('#sensor').textContent = e.message
+    }
+  }
+  setTimeout(preview, 250)
 }
 preview()
-let savedKey=''
-function renderCapture(r,job){
- const busy=job.phase==='rendering'
- $('#recBadge').hidden=!r.active
- $('#recBadge').textContent='● REC  '+(r.frames/r.fps).toFixed(1)+' s'
- $('#recState').textContent=r.full?'已录满':r.active?r.frames+' 帧':'10 Hz'
- $('#capacity').textContent=r.saved+' / '+r.limit+' 帧'
- $('#record').textContent=r.active?'结束并保存':'开始录制'
- $('#record').disabled=r.saved>=r.limit
- $('#auto').disabled=r.active || r.limit-r.saved<82
- $('#task').disabled=r.active
- $('#export').disabled=busy||!r.saved||r.active
- $('#packing').hidden=!busy
- $('#packing').max=job.total||1
- $('#packing').value=job.done||0
- $('#getFile').hidden=job.phase!=='ready'
- $('#packingState').textContent=({rendering:'渲染中 '+job.done+' / '+job.total+' 帧',ready:'已生成 '+job.total+' 帧。修改片段后请重新生成。',failed:'生成失败，请检查 EGL 依赖和服务器日志。可重新生成。',idle:'片段仅保存在当前服务器，请及时下载。'})[job.phase]
- const key=JSON.stringify(r.episodes)
- if(savedKey!==key){
-  savedKey=key
-  $('#episodes').replaceChildren()
-  r.episodes.forEach((ep,i)=>{
-    const div=document.createElement('div'),label=document.createElement('span'),del=document.createElement('button')
-    label.textContent=(i+1)+' · '+ep.frames+' 帧 · '+ep.task
-    label.title=ep.task
-    del.textContent='删除'
-    del.onclick=()=>{if(confirm('删除此片段？本地片段无法撤销。'))issue({remove:ep.id})}
-    div.append(label,del)
-    $('#episodes').append(div)
-  })
- }
+let savedKey = ''
+function renderCapture(r, job) {
+  const busy = job.phase === 'rendering'
+  $('#recBadge').hidden = !r.active
+  $('#recBadge').textContent = '● REC  ' + (r.frames / r.fps).toFixed(1) + ' s'
+  $('#recState').textContent = r.full ? '已录满' : r.active ? r.frames + ' 帧' : '10 Hz'
+  $('#capacity').textContent = r.saved + ' / ' + r.limit + ' 帧'
+  $('#record').textContent = r.active ? '结束并保存' : '开始录制'
+  $('#record').disabled = busy || r.saved >= r.limit
+  $('#auto').disabled = busy || r.active || r.limit - r.saved < 82
+  $('#task').disabled = r.active
+  $('#export').disabled = busy || !r.saved || r.active
+  $('#packing').hidden = !busy
+  $('#packing').max = job.total || 1
+  $('#packing').value = job.done || 0
+  $('#getFile').hidden = job.phase !== 'ready'
+  $('#packingState').textContent = {
+    rendering: '渲染中 ' + job.done + ' / ' + job.total + ' 帧',
+    ready: '已生成 ' + job.total + ' 帧。修改片段后请重新生成。',
+    failed: '生成失败，请检查 EGL 依赖和服务器日志。可重新生成。',
+    idle: '片段仅保存在当前服务器，请及时下载。',
+  }[job.phase]
+  const key = JSON.stringify(r.episodes)
+  if (savedKey !== key) {
+    savedKey = key
+    $('#episodes').replaceChildren()
+    r.episodes.forEach((ep, i) => {
+      const div = document.createElement('div'),
+        label = document.createElement('span'),
+        del = document.createElement('button')
+      label.textContent = i + 1 + ' · ' + ep.frames + ' 帧 · ' + ep.task
+      label.title = ep.task
+      del.textContent = '删除'
+      del.onclick = () => {
+        if (confirm('删除此片段？本地片段无法撤销。')) issue({ remove: ep.id })
+      }
+      const review = document.createElement('button')
+      review.textContent = '回看'
+      review.onclick = () => openClip(ep, r.fps)
+      div.append(label, review, del)
+      $('#episodes').append(div)
+    })
+  }
 }
-$('#record').onclick=()=>issue(latest?.recording.active?{finish:true}:{record:$('#task').value})
-$('#auto').onclick=()=>issue({capture_demo:true})
-$('#export').onclick=()=>issue({export:$('#withDepth').checked})
-$('#recBadge').onclick=()=>$('[data-mode=capture]').click()
+$('#record').onclick = () =>
+  issue(latest?.recording.active ? { finish: true } : { record: $('#task').value })
+$('#auto').onclick = () => issue({ capture_demo: true })
+$('#export').onclick = () => issue({ export: $('#withDepth').checked })
+$('#recBadge').onclick = () => $('[data-mode=capture]').click()
 
-async function jog(read){
-  const step=$('#jog'), box=$('#readback')
-  step.disabled=true
-  $('#read').disabled=true
-  try{
-    const res=await fetch('/jog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(read?{read:true}:{step:latest.target}), signal:AbortSignal.timeout(3000)})
-    if(!res.ok)throw Error(await res.text())
-    const state=await res.json()
-    box.textContent='J1–5 (°) / 夹爪 (%)   '+state.position.map(v=>v.toFixed(1)).join('  ')
-    step.disabled=false
-  }catch(e){box.textContent=e.message}
-  finally{$('#read').disabled=false}
+async function jog(read) {
+  const step = $('#jog'),
+    box = $('#readback')
+  step.disabled = true
+  $('#read').disabled = true
+  try {
+    const res = await fetch('/jog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(read ? { read: true } : { step: latest.target }),
+      signal: AbortSignal.timeout(3000),
+    })
+    if (!res.ok) throw Error(await res.text())
+    const state = await res.json()
+    box.textContent = 'J1–5 (°) / 夹爪 (%)   ' + state.position.map((v) => v.toFixed(1)).join('  ')
+    step.disabled = false
+  } catch (e) {
+    box.textContent = e.message
+  } finally {
+    $('#read').disabled = false
+  }
 }
-$('#jog').onclick=()=>jog(false)
-$('#read').onclick=()=>jog(true)
+$('#jog').onclick = () => jog(false)
+$('#read').onclick = () => jog(true)
+const dialog = $('#review'),
+  scrub = $('#scrub'),
+  stats = $('#frameStats')
+let clip,
+  desired = null,
+  reviewBusy = false
+function openClip(ep, fps) {
+  clip = { ...ep, fps }
+  $('#clipTitle').textContent = ep.task
+  scrub.max = ep.frames - 1
+  scrub.value = 0
+  dialog.showModal()
+  scrub.oninput()
+}
+$('#closeReview').onclick = () => dialog.close()
+$('#prevFrame').onclick = () => {
+  scrub.stepDown()
+  scrub.oninput()
+}
+$('#nextFrame').onclick = () => {
+  scrub.stepUp()
+  scrub.oninput()
+}
+scrub.oninput = async () => {
+  desired = +scrub.value
+  scrub.style.setProperty('--v', (100 * desired) / (+scrub.max || 1) + '%')
+  if (reviewBusy) return
+  reviewBusy = true
+  while (dialog.open && desired !== null) {
+    const j = desired,
+      id = clip.id
+    desired = null
+    stats.textContent = '正在加载第 ' + (j + 1) + ' 帧…'
+    try {
+      const res = await fetch('/review/' + id + '/' + j)
+      if (!res.ok) throw Error('无法渲染该帧，请检查相机环境')
+      const frame = await res.json()
+      if (id !== clip.id || desired !== null) continue
+      dialog
+        .querySelectorAll('img')
+        .forEach((img, i) => (img.src = 'data:image/png;base64,' + frame.images[i]))
+      const display = (a) => a.map((x) => x.toFixed(1)).join('  ')
+      stats.textContent = [
+        j +
+          1 +
+          ' / ' +
+          clip.frames +
+          '   ·   ' +
+          (j / clip.fps).toFixed(1) +
+          ' s   ·   方块 Z ' +
+          frame.height.toFixed(1) +
+          ' mm',
+        '末端 mm   ' + display(frame.eef),
+        '观测   ' + display(frame.actual),
+        '动作   ' + display(frame.action),
+      ].join('\n')
+    } catch (e) {
+      stats.textContent = e.message
+    }
+  }
+  reviewBusy = false
+}

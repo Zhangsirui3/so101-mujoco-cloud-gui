@@ -693,42 +693,283 @@ a:hover {
     padding: 0 2px;
   }
 }
-[hidden]{display:none!important}
-.mode{display:flex;flex-direction:column;flex:1;min-width:0}
-#modes,.bar{display:flex;align-items:center;gap:7px}
-#modes{background:#f0f3f5;padding:4px;border-radius:9px;margin-bottom:18px;gap:3px}
-#modes button{flex:1;border:none;font-size:13px;background:transparent;color:var(--sub);height:32px;padding:0 6px}
-#modes button.chosen{background:white;color:var(--ink);box-shadow:0 1px 4px #26354820}
-.bar{margin:9px 0}
-.bar button{flex:1;padding:0 7px;font-size:13px}
-button.primary{background:var(--ink);color:white;border-color:var(--ink)}
-button.primary:hover:enabled{background:#3b4653}
-.mode p,.mode>label{font-size:13px;line-height:1.65;color:var(--sub)}
-.mode>label{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
-.mode>label input,.mode>label select,.mode>input{width:42%;padding:8px;font-size:14px;border:1px solid var(--line);border-radius:7px;background:#f8fafb;color:var(--ink)}
-.mode>input{width:100%;margin:5px 0}
-.mode input:disabled{opacity:.4}
-#points{font:13px/2.3 var(--mono);white-space:pre;background:#f6f8fa;min-height:102px;max-height:145px;overflow:auto;padding:5px 10px 5px 35px;border-radius:8px}
-#points:empty:before{content:"暂无路径点";color:var(--sub);font:13px/90px system-ui}
-#points button{float:right;border:0;background:transparent;height:30px;padding:0 5px}
-#message:not(:empty){padding:9px;border-radius:7px;background:#fff0df;color:#993c11;font-size:13px;margin-bottom:10px;overflow-wrap:anywhere}
-#blockstate{position:absolute;top:50px;left:24px;color:#066398;font:12px var(--mono)}@media(max-width:790px){#blockstate{top:52px;left:14px}}
-#depth{padding:6px 12px;border-radius:6px;background:white;border:1px solid var(--line);font:13px var(--mono)}
-figure{margin:12px auto;position:relative;width:min(100%,310px);background:#202934;aspect-ratio:4/3;border-radius:8px;overflow:hidden}
-figcaption{position:absolute;top:9px;left:10px;color:white;letter-spacing:1.5px;font:11px var(--mono);background:#14212faa;padding:4px;border-radius:3px}
-figure img{width:100%;display:block}
-#recBadge{position:absolute;left:22px;top:80px;background:#aa2926;color:white;font:600 12px var(--mono);height:28px;border:none}
-#episodes{min-height:96px;max-height:160px;overflow:auto;background:#f6f8fa;border-radius:8px;margin-bottom:7px}
-#episodes:empty:before{content:'点击「录制抓取示例」体验完整流程';display:block;text-align:center;font-size:12px;line-height:96px;color:var(--sub)}
-#episodes div{display:flex;align-items:center;gap:7px;padding:5px 9px;font-size:13px}
-#episodes span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-#episodes button{font-size:12px;padding:0 7px;height:26px}
-#capture label.check{justify-content:flex-start;gap:8px;margin:10px 0 14px}
-#capture .check input{width:auto;accent-color:var(--accent)}
-#packing{width:100%;accent-color:var(--accent);margin-top:10px}
-#packingState{display:block;margin:10px 0}
-#getFile{color:var(--green);border:1px solid currentColor;padding:9px;border-radius:7px}
-#bridge{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;padding:14px;align-items:center;background:#fff5ed}
-#bridge strong{color:#b43711}
-#readback{flex:1;min-width:200px;font:13px var(--mono);white-space:pre-wrap}
-#jog{background:#af3d13;color:white}
+[hidden] {
+  display: none !important;
+}
+.mode {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+#modes,
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#modes {
+  background: #f0f3f5;
+  padding: 4px;
+  border-radius: 9px;
+  margin-bottom: 18px;
+  gap: 3px;
+}
+#modes button {
+  flex: 1;
+  border: none;
+  font-size: 13px;
+  background: transparent;
+  color: var(--sub);
+  height: 32px;
+  padding: 0 6px;
+}
+#modes button.chosen {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 4px #26354820;
+}
+.bar {
+  margin: 9px 0;
+}
+.bar button {
+  flex: 1;
+  padding: 0 7px;
+  font-size: 13px;
+}
+button.primary {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+button.primary:hover:enabled {
+  background: #3b4653;
+}
+.mode p,
+.mode > label {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--sub);
+}
+.mode > label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 6px 0;
+}
+.mode > label input,
+.mode > label select,
+.mode > input {
+  width: 42%;
+  padding: 8px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #f8fafb;
+  color: var(--ink);
+}
+.mode > input {
+  width: 100%;
+  margin: 5px 0;
+}
+.mode input:disabled {
+  opacity: 0.4;
+}
+#points {
+  font: 13px/2.3 var(--mono);
+  white-space: pre;
+  background: #f6f8fa;
+  min-height: 102px;
+  max-height: 145px;
+  overflow: auto;
+  padding: 5px 10px 5px 35px;
+  border-radius: 8px;
+}
+#points:empty:before {
+  content: '暂无路径点';
+  color: var(--sub);
+  font: 13px/90px system-ui;
+}
+#points button {
+  float: right;
+  border: 0;
+  background: transparent;
+  height: 30px;
+  padding: 0 5px;
+}
+#message:not(:empty) {
+  padding: 9px;
+  border-radius: 7px;
+  background: #fff0df;
+  color: #993c11;
+  font-size: 13px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+#blockstate {
+  position: absolute;
+  top: 50px;
+  left: 24px;
+  color: #066398;
+  font: 12px var(--mono);
+}
+@media (max-width: 790px) {
+  #blockstate {
+    top: 52px;
+    left: 14px;
+  }
+}
+#depth {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  font: 13px var(--mono);
+}
+figure {
+  margin: 12px auto;
+  position: relative;
+  width: min(100%, 310px);
+  background: #202934;
+  aspect-ratio: 4/3;
+  border-radius: 8px;
+  overflow: hidden;
+}
+figcaption {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  color: white;
+  letter-spacing: 1.5px;
+  font: 11px var(--mono);
+  background: #14212faa;
+  padding: 4px;
+  border-radius: 3px;
+}
+figure img {
+  width: 100%;
+  display: block;
+}
+#recBadge {
+  position: absolute;
+  left: 22px;
+  top: 80px;
+  background: #aa2926;
+  color: white;
+  font: 600 12px var(--mono);
+  height: 28px;
+  border: none;
+}
+#episodes {
+  min-height: 96px;
+  max-height: 160px;
+  overflow: auto;
+  background: #f6f8fa;
+  border-radius: 8px;
+  margin-bottom: 7px;
+}
+#episodes:empty:before {
+  content: '点击「录制抓取示例」体验完整流程';
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  line-height: 96px;
+  color: var(--sub);
+}
+#episodes div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+#episodes span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+#episodes button {
+  font-size: 12px;
+  padding: 0 7px;
+  height: 26px;
+}
+#capture label.check {
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+#capture .check input {
+  width: auto;
+  accent-color: var(--accent);
+}
+#packing {
+  width: 100%;
+  accent-color: var(--accent);
+  margin-top: 10px;
+}
+#packingState {
+  display: block;
+  margin: 10px 0;
+}
+#getFile {
+  color: var(--green);
+  border: 1px solid currentColor;
+  padding: 9px;
+  border-radius: 7px;
+}
+#bridge {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  align-items: center;
+  background: #fff5ed;
+}
+#bridge strong {
+  color: #b43711;
+}
+#readback {
+  flex: 1;
+  min-width: 200px;
+  font: 13px var(--mono);
+  white-space: pre-wrap;
+}
+#jog {
+  background: #af3d13;
+  color: white;
+}
+dialog {
+  width: min(720px, 94vw);
+  border: none;
+  border-radius: 16px;
+  padding: 20px;
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #14232f80;
+}
+#clipTitle {
+  overflow-wrap: anywhere;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pair figure {
+  width: 100%;
+  max-width: none;
+}
+#frameStats {
+  font: 13px/2 var(--mono);
+  background: #eff3f5;
+  padding: 12px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+#scrub {
+  width: 70%;
+  min-width: 60px;
+}

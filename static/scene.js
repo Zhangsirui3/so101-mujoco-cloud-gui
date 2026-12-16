@@ -123,8 +123,11 @@ export function viewport({ info, geometries }, move) {
     if (g.kind === 'BOX') geo = new T.BoxGeometry(...g.size.map((x) => 2 * x))
     if (g.kind === 'CYLINDER')
       geo = new T.CylinderGeometry(g.size[0], g.size[0], 2 * g.size[1], 32).rotateX(Math.PI / 2)
-    const color = {block:0x1285cb,zone:0x70d3ad}[g.object]
-    const part = new T.Mesh(geo, color ? new T.MeshStandardMaterial({color,fog:false}) : materials[+g.dark])
+    const color = { block: 0x1285cb, zone: 0x70d3ad }[g.object]
+    const part = new T.Mesh(
+      geo,
+      color ? new T.MeshStandardMaterial({ color, fog: false }) : materials[+g.dark],
+    )
     transform(part, g.pos, g.quat)
     part.castShadow = part.receiveShadow = true
     bodies[g.body].add(part)
@@ -241,7 +244,7 @@ export function viewport({ info, geometries }, move) {
     if (
       previous &&
       previous.time <= state.time &&
-      state.bodies.at(-1).every((x,i)=>Math.abs(x-previous.bodies.at(-1)[i])<.00001) &&
+      state.bodies.at(-1).every((x, i) => Math.abs(x - previous.bodies.at(-1)[i]) < 0.00001) &&
       state.angles.every((a, i) => Math.abs(a - previous.angles[i]) < 0.001) &&
       state.target.every((a, i) => a === previous.target[i])
     )

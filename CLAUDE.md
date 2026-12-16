@@ -1,6 +1,6 @@
 # SO-101 MuJoCo GUI 开发上下文
 
-本仓库是单用户的 SO-101 机械臂**仿真**应用。Python 负责物理和逆运动学，浏览器用 Three.js 绘制模型。主界面和 README 使用简体中文。项目没有实体硬件通信、用户认证、数据库或前端构建步骤。
+本仓库是单用户的 SO-101 机械臂**仿真**应用。Python 负责物理和逆运动学，浏览器用 Three.js 绘制模型。主界面和 README 使用简体中文。默认入口不加载硬件。独立的 bridge.py 可以在本地单步驱动实体从臂，默认采用模拟读写。不要将 --live 用于自动测试。
 
 ## 开始工作
 
@@ -32,6 +32,15 @@
 - 正常运动通过限速更新 `ctrl` 和 `mj_step` 完成。复位时才直接设定仿真关节位置。终点接触检查不能保证整条路径无碰撞。
 - 所有客户端共享一个 Arm。物理步长为 5 ms，每次请求最多追赶 250 ms。浏览器轮询频率与仿真步频不同。返回的 `actual` 和 `error` 单位为 mm，`angles` 为度，`bodies` 为米和 wxyz 四元数。Three.js 的四元数参数顺序是 xyzw。
 - 修改 `/scene` 时同时更新前后端。传输使用 gzip，解压后先读小端 uint32 元数据字节数，再读补齐到 4 字节的 JSON，然后依次读取各网格的 float32 顶点和 uint32 三角形索引。
+
+## 扩展模块
+
+- `motion.py` 的 `segment` 和 `plan` 生成带限速、限加速度的路径，每 25 ms 求一次 IK。整条预检通过后才替换队列。修改模型、夹爪或摩擦后先跑 `test_studio.MotionTests.test_pick_place`。
+- `arm.py` 运行时添加 30 mm 自由方块、桌面、目标区和 front 相机。qpos 前六维为机器人，后七维为方块的位置和 wxyz。不要把自由关节当作执行器。IK 用独立数据暂时把方块移远，实际物理接触仍在 mj_step 中求解。
+- `cameras.py` 在专用线程上管理 OpenGL，复制采样姿态渲染 RGB 和深度。Linux 需要 EGL，避免全局设置 MUJOCO_GL=disable。
+- `recording.py` 每 20 个物理步采样一次，片段存放在被 Git 忽略的 recordings/。每行依次为 qpos 13、SOFollower 状态 6、动作 6、末端 XYZ 3、请求目标 6。动作记录的是当前 ctrl。夹爪按执行器范围归一化至 0–100。
+- `dataset.py` 负责 v3 图像模式的 Parquet 和元数据。更改任何字段后，用单独安装的官方 LeRobot 环境执行 `verify_dataset.py` 对下载的 ZIP 解压目录逐帧检查。注意数值、图像、任务与时间戳对齐。
+- `bridge.py` 仅本机回环，普通服务不注册 /jog。实际执行需 CLI 显式开启、标定匹配和每次点击。测试使用干运行模式。录制只采集仿真数据。
 
 ## 验证
 

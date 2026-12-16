@@ -47,7 +47,9 @@
             <button class="selected" data-view="iso">透视</button><button data-view="front">正视</button
             ><button data-view="top">俯视</button>
           </div>
-          <button id="recBadge" hidden>录制中</button><div id="blockstate"></div><div id="loading">正在载入 SO-101 模型…</div>
+          <button id="recBadge" hidden>录制中</button>
+          <div id="blockstate"></div>
+          <div id="loading">正在载入 SO-101 模型…</div>
           <div id="marker" title="拖动末端圆点"><span>EEF</span></div>
           <div class="axis"><svg viewBox="0 0 94 94" id="compass"></svg></div>
           <div class="viewActions">
@@ -74,52 +76,97 @@
         </div>
       </section>
       <section class="panel">
-        <nav id="modes"><button class="chosen" data-mode="manual">控制</button><button data-mode="planner">轨迹</button><button data-mode="vision">相机</button><button data-mode="capture">采集</button></nav>
+        <nav id="modes">
+          <button class="chosen" data-mode="manual">控制</button><button data-mode="planner">轨迹</button
+          ><button data-mode="vision">相机</button><button data-mode="capture">采集</button>
+        </nav>
         <div id="message" role="alert"></div>
         <div id="manual" class="mode">
-        <div class="panelTitle">
-          <h2><i data-icon="target"></i>末端控制</h2>
-          <span class="tag" id="ik">IK 待命</span>
-        </div>
-        <div id="notice" role="status"></div>
-        <fieldset disabled>
-          <h3>目标位置 <small>mm</small></h3>
-          <div id="position"></div>
-          <h3>末端姿态 <small>°</small></h3>
-          <div id="rotation"></div>
-          <h3>夹爪开合 <small>°</small></h3>
-          <div id="jaw"></div>
-          <h3>预设位姿</h3>
-          <div class="presets">
-            <button data-pose="0">初始位</button><button data-pose="1">抬升</button
-            ><button data-pose="2">下探</button>
+          <div class="panelTitle">
+            <h2><i data-icon="target"></i>末端控制</h2>
+            <span class="tag" id="ik">IK 待命</span>
           </div>
-        </fieldset></div>
+          <div id="notice" role="status"></div>
+          <fieldset disabled>
+            <h3>目标位置 <small>mm</small></h3>
+            <div id="position"></div>
+            <h3>末端姿态 <small>°</small></h3>
+            <div id="rotation"></div>
+            <h3>夹爪开合 <small>°</small></h3>
+            <div id="jaw"></div>
+            <h3>预设位姿</h3>
+            <div class="presets">
+              <button data-pose="0">初始位</button><button data-pose="1">抬升</button
+              ><button data-pose="2">下探</button>
+            </div>
+          </fieldset>
+        </div>
         <div class="mode" id="planner" hidden>
-          <div class="panelTitle"><h2>轨迹规划</h2><span id="progress" class="tag">待命</span></div>
+          <div class="panelTitle">
+            <h2>轨迹规划</h2>
+            <span id="progress" class="tag">待命</span>
+          </div>
           <p>从当前目标出发。拖动末端或切换到控制页调整姿态，再添加路径点。</p>
-          <div class="bar"><button id="append">＋ 当前点</button><button id="sample">载入示例</button><button id="clear">清空</button></div>
-          <button id="demo">复位并演示抓取</button><ol id="points"></ol>
-          <label>路径类型<select id="curve"><option value="0">直线</option><option value="1">上拱圆弧</option></select></label>
-          <label>弧高 · mm<input id="sag" type="number" value="15" min="1" max="100" disabled></label>
-          <label>速度上限 · mm/s<input id="speed" type="number" min="10" max="250" value="100"></label>
-          <label>加速度上限 · mm/s²<input id="acc" type="number" min="50" max="1500" value="400"></label>
-          <div class="bar"><button class="primary" id="play">执行轨迹</button><button id="halt">停止</button></div>
+          <div class="bar">
+            <button id="append">＋ 当前点</button><button id="sample">载入示例</button
+            ><button id="clear">清空</button>
+          </div>
+          <button id="demo">复位并演示抓取</button>
+          <ol id="points"></ol>
+          <label
+            >路径类型<select id="curve">
+              <option value="0">直线</option>
+              <option value="1">上拱圆弧</option>
+            </select></label
+          >
+          <label>弧高 · mm<input id="sag" type="number" value="15" min="1" max="100" disabled /></label>
+          <label>速度上限 · mm/s<input id="speed" type="number" min="10" max="250" value="100" /></label>
+          <label
+            >加速度上限 · mm/s²<input id="acc" type="number" min="50" max="1500" value="400"
+          /></label>
+          <div class="bar">
+            <button class="primary" id="play">执行轨迹</button><button id="halt">停止</button>
+          </div>
         </div>
         <div class="mode" id="vision" hidden>
-        <div class="panelTitle"><h2>仿真相机</h2><select id="depth"><option value="0">RGB</option><option value="1">Depth</option></select></div>
-        <figure><img id="front" alt="第三人称相机"><figcaption>FRONT</figcaption></figure>
-        <figure><img id="wrist_cam" alt="腕部相机"><figcaption>WRIST</figcaption></figure>
-        <small id="sensor">256 × 192 · 深度预览近白远黑，1 m 截止</small>
+          <div class="panelTitle">
+            <h2>仿真相机</h2>
+            <select id="depth">
+              <option value="0">RGB</option>
+              <option value="1">Depth</option>
+            </select>
+          </div>
+          <figure>
+            <img id="front" alt="第三人称相机" />
+            <figcaption>FRONT</figcaption>
+          </figure>
+          <figure>
+            <img id="wrist_cam" alt="腕部相机" />
+            <figcaption>WRIST</figcaption>
+          </figure>
+          <small id="sensor">256 × 192 · 深度预览近白远黑，1 m 截止</small>
         </div>
         <div class="mode" id="capture" hidden>
-          <div class="panelTitle"><h2>LeRobot 数据采集</h2><span class="tag" id="recState">10 Hz</span></div>
+          <div class="panelTitle">
+            <h2>LeRobot 数据采集</h2>
+            <span class="tag" id="recState">10 Hz</span>
+          </div>
           <p>录制双路 RGB、关节状态、执行器指令和末端位置。录制时可切换到控制和轨迹页。</p>
-          <input type="text" id="task" maxlength="140" aria-label="任务描述" value="Pick up the blue cube and place it on the green target.">
-          <div class="bar"><button class="primary" id="record">开始录制</button><button id="auto">录制抓取示例</button></div>
+          <input
+            type="text"
+            id="task"
+            maxlength="140"
+            aria-label="任务描述"
+            value="Pick up the blue cube and place it on the green target."
+          />
+          <div class="bar">
+            <button class="primary" id="record">开始录制</button><button id="auto">录制抓取示例</button>
+          </div>
           <h3>已保存片段 <small id="capacity"></small></h3>
           <div id="episodes"></div>
-          <label class="check"><input type="checkbox" id="withDepth">附加深度图 · 16 位 PNG（毫米）</label>
+          <label class="check"
+            ><input type="checkbox" id="withDepth" />附加深度图 · 16 位 PNG（毫米）</label
+          >
           <button id="export" class="primary">生成 LeRobot v3.0</button>
           <progress id="packing" hidden></progress>
           <small id="packingState"></small>
@@ -138,5 +185,30 @@
         ><a href="/source.zip" download><i data-icon="download"></i>下载源码</a>
       </footer>
     </main>
+    <dialog id="review">
+      <div class="panelTitle">
+        <h2>片段回看</h2>
+        <button id="closeReview">关闭</button>
+      </div>
+      <p id="clipTitle"></p>
+      <div class="pair">
+        <figure>
+          <img alt="前视回看" />
+          <figcaption>FRONT</figcaption>
+        </figure>
+        <figure>
+          <img alt="腕部回看" />
+          <figcaption>WRIST</figcaption>
+        </figure>
+      </div>
+      <div class="bar">
+        <button id="prevFrame">上一帧</button
+        ><input type="range" min="0" value="0" id="scrub" aria-label="片段帧" /><button id="nextFrame">
+          下一帧
+        </button>
+      </div>
+      <pre id="frameStats"></pre>
+      <small>前五关节为角度，夹爪按 0–100 表示。回看不会移动机械臂。</small>
+    </dialog>
   </body>
 </html>
