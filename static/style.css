@@ -655,3 +655,41 @@ a:hover {
     transform: rotate(45deg);
   }
 }
+#marker {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+#marker:active {
+  cursor: grabbing;
+}
+#marker:after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+}
+#marker span,
+#marker:before {
+  pointer-events: none;
+}
+#plane {
+  height: 35px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0 6px;
+  background: #fffe;
+  font-size: 13px;
+  color: var(--ink);
+}
+@media (max-width: 400px) {
+  .viewActions {
+    gap: 4px;
+  }
+  .viewActions button {
+    padding: 0 6px;
+  }
+  #plane {
+    padding: 0 2px;
+  }
+}

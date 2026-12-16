@@ -162,7 +162,15 @@ try {
   jointLimits = model.info.joints
   build(model.info)
   try {
-    updateScene = viewport(model)
+    updateScene = viewport(model, (point) => {
+      if (!connected) return
+      const next = [...targets]
+      point.forEach((v, i) => {
+        const [lo, hi] = model.info.limits[i]
+        next[i] = Math.max(lo, Math.min(hi, Math.round(v * 1000)))
+      })
+      send(next)
+    })
     $('#loading').hidden = true
   } catch (e) {
     console.error(e)

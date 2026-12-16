@@ -27,7 +27,7 @@ export async function loadScene() {
   return { info, geometries }
 }
 
-export function viewport({ info, geometries }) {
+export function viewport({ info, geometries }, move) {
   const stage = $('#stage'),
     scene = new T.Scene()
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
@@ -46,6 +46,7 @@ export function viewport({ info, geometries }) {
     dirty = true
   function pick(name) {
     view = name
+    $('#plane').value = name === 'top' ? 'xy' : 'xz'
     orbit.target.copy(center)
     const direction = { iso: vec(0.48, -1, 0.45), front: vec(0, -1, 0.01), top: vec(0, -0.001, 1) }[name]
     camera.position
@@ -153,6 +154,47 @@ export function viewport({ info, geometries }) {
     dirty = true
   }
   const axes = [vec(1, 0, 0), vec(0, 1, 0), vec(0, 0, 1)]
+  // Capture the marker independently of OrbitControls. Preserve the grab offset.
+  const marker = $('#marker'),
+    ray = new T.Raycaster(),
+    plane = new T.Plane()
+  let drag
+  function hit(e) {
+    const rect = stage.getBoundingClientRect()
+    ray.setFromCamera(
+      new T.Vector2(
+        ((e.clientX - rect.left) * 2) / rect.width - 1,
+        1 - ((e.clientY - rect.top) * 2) / rect.height,
+      ),
+      camera,
+    )
+    return ray.ray.intersectPlane(plane, new T.Vector3())
+  }
+  marker.onpointerdown = (e) => {
+    if (drag || e.button !== 0) return
+    const normal = axes[['yz', 'xz', 'xy'].indexOf($('#plane').value)]
+    if (Math.abs(camera.getWorldDirection(new T.Vector3()).dot(normal)) < 0.08) {
+      $('#loading').textContent = '请先旋转视角或切换拖动平面'
+      $('#loading').hidden = false
+      setTimeout(() => ($('#loading').hidden = true), 2000)
+      return
+    }
+    plane.setFromNormalAndCoplanarPoint(normal, tool)
+    const start = hit(e)
+    if (!start) return
+    drag = { id: e.pointerId, offset: tool.clone().sub(start) }
+    marker.setPointerCapture(e.pointerId)
+    orbit.enabled = false
+  }
+  marker.onpointermove = (e) => {
+    if (drag?.id !== e.pointerId) return
+    const p = hit(e)
+    if (p) move(p.add(drag.offset).toArray())
+  }
+  marker.onlostpointercapture = () => {
+    drag = null
+    orbit.enabled = true
+  }
   function render() {
     requestAnimationFrame(render)
     if (!dirty) return

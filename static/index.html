@@ -43,9 +43,14 @@
             ><button data-view="top">俯视</button>
           </div>
           <div id="loading">正在载入 SO-101 模型…</div>
-          <div id="marker"><span>EEF</span></div>
+          <div id="marker" title="拖动末端圆点"><span>EEF</span></div>
           <div class="axis"><svg viewBox="0 0 94 94" id="compass"></svg></div>
           <div class="viewActions">
+            <select id="plane" title="末端拖动平面" aria-label="末端拖动平面">
+              <option value="xz">拖动 XZ</option>
+              <option value="xy">拖动 XY</option>
+              <option value="yz">拖动 YZ</option>
+            </select>
             <button id="trail" title="显示或隐藏末端轨迹" aria-pressed="false">
               <i data-icon="trail"></i>轨迹
             </button>
@@ -91,7 +96,7 @@
         <div id="meters"></div>
       </section>
       <footer>
-        <span>拖动旋转 · 滚轮缩放 · 右键平移</span
+        <span>拖动橙点控制末端 · 拖动背景旋转 · 滚轮缩放</span
         ><a href="/source.zip" download><i data-icon="download"></i>下载源码</a>
       </footer>
     </main>
