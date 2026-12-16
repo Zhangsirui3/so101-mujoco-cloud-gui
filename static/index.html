@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SO-101 · 机械臂仿真台</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script type="importmap">
+      { "imports": { "three": "/static/vendor/three.module.min.js" } }
+    </script>
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          viewBox="0 0 40 40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 34h21M10 29l-2-11 10-11 11 8-4 5-7-4-3 4 4 9z" />
+          <circle cx="12" cy="19" r="2.1" fill="currentColor" />
+          <path d="m28 18 5 4m-3 6-2-5 6-5 4 3" />
+        </svg>
+        SO-101 <span>机械臂仿真台</span>
+      </div>
+      <div class="actions">
+        <span id="online" class="status">连接中</span>
+        <button id="pause" disabled><i data-icon="pause"></i>暂停</button>
+        <button id="reset" disabled><i data-icon="reset"></i>复位</button>
+      </div>
+    </header>
+    <main>
+      <section class="workspace">
+        <div id="stage">
+          <div class="corner"><b class="live"></b><span id="engine">MuJoCo</span></div>
+          <div class="views">
+            <button class="selected" data-view="iso">透视</button><button data-view="front">正视</button
+            ><button data-view="top">俯视</button>
+          </div>
+          <div id="loading">正在载入 SO-101 模型…</div>
+          <div id="marker"><span>EEF</span></div>
+          <div class="axis"><svg viewBox="0 0 94 94" id="compass"></svg></div>
+          <div class="viewActions">
+            <button id="trail" title="显示或隐藏末端轨迹" aria-pressed="false">
+              <i data-icon="trail"></i>轨迹
+            </button>
+            <button id="focus" title="恢复默认视角" aria-label="恢复默认视角">
+              <i data-icon="focus"></i>
+            </button>
+            <button id="full" title="放大视图" aria-label="放大视图"><i data-icon="full"></i></button>
+          </div>
+        </div>
+        <div class="pose">
+          <div class="poseTitle"><strong>末端实测</strong><small>EEF · mm</small></div>
+          <div><em>X</em><output id="x">—</output></div>
+          <div><em>Y</em><output id="y">—</output></div>
+          <div><em>Z</em><output id="z">—</output></div>
+          <div class="err"><small>位置误差</small><output id="error">—</output> mm</div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panelTitle">
+          <h2><i data-icon="target"></i>末端控制</h2>
+          <span class="tag" id="ik">IK 待命</span>
+        </div>
+        <div id="notice" role="status"></div>
+        <fieldset disabled>
+          <h3>目标位置 <small>mm</small></h3>
+          <div id="position"></div>
+          <h3>末端姿态 <small>°</small></h3>
+          <div id="rotation"></div>
+          <h3>夹爪开合 <small>°</small></h3>
+          <div id="jaw"></div>
+          <h3>预设位姿</h3>
+          <div class="presets">
+            <button data-pose="0">初始位</button><button data-pose="1">抬升</button
+            ><button data-pose="2">下探</button>
+          </div>
+        </fieldset>
+      </section>
+      <section class="joints">
+        <div class="panelTitle">
+          <h2><i data-icon="chart"></i>关节状态</h2>
+          <small id="clock">T + 0.00 s</small>
+        </div>
+        <div id="meters"></div>
+      </section>
+      <footer>
+        <span>拖动旋转 · 滚轮缩放 · 右键平移</span
+        ><a href="/source.zip" download><i data-icon="download"></i>下载源码</a>
+      </footer>
+    </main>
+  </body>
+</html>

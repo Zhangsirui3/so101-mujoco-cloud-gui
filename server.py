@@ -1,0 +1,153 @@
+"""Single-user, headless physics server with a same-origin browser client."""
+
+import argparse
+import asyncio
+import gzip
+import io
+import json
+import struct
+import time
+import zipfile
+
+import mujoco as mj
+import numpy as np
+from aiohttp import web
+
+from arm import HOME, LIMITS, ROOT, Arm, load_model
+
+
+def scene(model):
+    """Send compiled, recentered mesh vertices and local transforms only once."""
+    shapes, meshes, parts = [], {}, []
+    for i in range(model.ngeom):
+        g = model.geom(i)
+        if g.group[0] not in (1, 2):
+            continue
+        kind = mj.mjtGeom(int(g.type[0])).name.removeprefix("mjGEOM_")
+        index = int(g.dataid[0])
+        if kind == "MESH" and index not in meshes:
+            v, f = model.mesh_vertadr[index], model.mesh_faceadr[index]
+            vertices = model.mesh_vert[v : v + model.mesh_vertnum[index]].astype("<f4")
+            faces = model.mesh_face[f : f + model.mesh_facenum[index]].astype("<u4")
+            meshes[index] = [vertices.size, faces.size]
+            parts.extend([vertices.tobytes(), faces.tobytes()])
+        mat = model.material(int(g.matid[0]))
+        shapes.append(
+            {
+                "body": int(g.bodyid[0]),
+                "kind": kind,
+                "id": index,
+                "pos": g.pos.tolist(),
+                "quat": g.quat.tolist(),
+                "size": g.size.tolist(),
+                "dark": bool(mat.rgba[0] < 0.5),
+            }
+        )
+    meta = json.dumps(
+        {
+            "shapes": shapes,
+            "meshes": list(meshes.items()),
+            "joints": np.rad2deg(model.jnt_range).tolist(),
+            "home": HOME,
+            "limits": LIMITS.tolist(),
+            "version": mj.__version__,
+            "hz": round(1 / model.opt.timestep),
+        }
+    ).encode()
+    meta += b" " * (-len(meta) % 4)
+    return gzip.compress(
+        struct.pack("<I", len(meta)) + meta + b"".join(parts), compresslevel=4
+    )
+
+
+def source_zip():
+    # Explicit allowlist keeps local configuration and Git metadata out of downloads.
+    files = [
+        "README.md",
+        "requirements.txt",
+        "arm.py",
+        "server.py",
+        "test_arm.py",
+        ".gitignore",
+        ".gitmodules",
+        "get_mujoco.py",
+    ]
+    paths = [ROOT / file for file in files]
+    paths += [
+        p
+        for directory in ("static", "model")
+        for p in (ROOT / directory).rglob("*")
+        if p.suffix in {".js", ".css", ".html", ".stl", ".xml", ".png", ".md"}
+        or p.name == "LICENSE"
+    ]
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+        for p in paths:
+            if p.is_file() and not p.is_symlink():
+                archive.write(p, "so101-mujoco-cloud/" + p.relative_to(ROOT).as_posix())
+    return output.getvalue()
+
+
+def create_app():
+    model = load_model()
+    arm = Arm(model)
+    geometry = scene(model)
+    last = time.monotonic()
+    app = web.Application(client_max_size=2048)
+
+    async def index(request):
+        return web.FileResponse(ROOT / "static/index.html")
+
+    async def get_scene(request):
+        return web.Response(body=geometry, headers={"Content-Encoding": "gzip"})
+
+    async def download(request):
+        return web.Response(
+            body=await asyncio.to_thread(source_zip),
+            content_type="application/zip",
+            headers={
+                "Content-Disposition": 'attachment; filename="so101-mujoco-cloud.zip"'
+            },
+        )
+
+    async def sync(request):
+        nonlocal last
+        if request.content_type != "application/json":
+            raise web.HTTPUnsupportedMediaType()
+        try:
+            cmd = await request.json()
+            if not isinstance(cmd, dict) or set(cmd) - {"target", "paused", "reset"}:
+                raise ValueError("Unknown command")
+            if any(type(cmd[k]) is not bool for k in ("paused", "reset") if k in cmd):
+                raise ValueError("Expected boolean")
+            now = time.monotonic()
+            dt = model.opt.timestep
+            steps = int((now - last) / dt)
+            last += steps * dt
+            # Idle tabs don't accrue an unbounded physics backlog.
+            arm.advance(min(steps, int(0.25 / dt)))
+            if cmd.get("reset"):
+                arm.reset()
+            else:
+                if "target" in cmd:
+                    arm.command(cmd["target"])
+                if "paused" in cmd:
+                    arm.paused = cmd["paused"]
+        except (ValueError, OverflowError, RecursionError) as exc:
+            raise web.HTTPBadRequest(text="Invalid command") from exc
+        return web.json_response(arm.state(), headers={"Cache-Control": "no-store"})
+
+    app.router.add_get("/", index)
+    app.router.add_get("/scene", get_scene)
+    app.router.add_get("/source.zip", download)
+    app.router.add_post("/api", sync)
+    app.router.add_static("/static", ROOT / "static")
+    return app
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=3000)
+    args = parser.parse_args()
+    web.run_app(create_app(), host=args.host, port=args.port, access_log=None)
