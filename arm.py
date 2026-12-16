@@ -1,6 +1,8 @@
 """MuJoCo SO-101 simulation. UI units are mm and degrees, model units SI."""
 
 from pathlib import Path
+from collections import deque
+from motion import PERIOD, plan
 
 import mujoco as mj
 import numpy as np
@@ -39,13 +41,16 @@ class Arm:
         mj.mj_resetData(self.m, self.data)
         self.goal = np.array([0, -0.5, 0.3, 0.9, 0, 0.6])
         self.paused = False
+        self.path=deque()
+        self.duration=0
+        self.wait=0
         self.command(HOME)
         if not self.reachable:
             raise RuntimeError("Invalid home pose")
         self.data.ctrl[:] = self.data.qpos[:] = self.goal
         mj.mj_forward(self.m, self.data)
 
-    def solve(self, target):
+    def solve(self, target, seed=None):
         """Use a separate MjData so failed searches never move the simulation."""
         d, m = self.ik, self.m
         xyz = target[:3] / 1000
@@ -54,7 +59,7 @@ class Arm:
         # On this arm the three parallel pitch hinges sum to down-positive tilt.
         # Wrist roll is prescribed before solving since the tool site is off-axis.
         pan = -np.arctan2(xyz[1], xyz[0] - 0.0388353)
-        seeds = [self.goal[:4], [pan, -0.5, 0.3, 0.9], [pan, 0.5, -1.45, 0.6]]
+        seeds = [self.goal[:4] if seed is None else seed[:4], [pan, -0.5, 0.3, 0.9], [pan, 0.5, -1.45, 0.6]]
         for seed in seeds:
             q = d.qpos
             q[:4] = np.clip(seed, *self.bounds[:, :4])
@@ -79,7 +84,8 @@ class Arm:
                 q[:4] = next_q
         return None
 
-    def command(self, values):
+    @staticmethod
+    def validate(values):
         if (
             not isinstance(values, list)
             or len(values) != 6
@@ -93,20 +99,43 @@ class Arm:
             or (target > LIMITS[:, 1]).any()
         ):
             raise ValueError("Target outside slider limits")
+        return target
+
+    def play(self, points, speed=100, acceleration=400, arc=0):
+        if self.path or self.wait or np.max(np.abs(self.data.ctrl-self.goal)) > .005:
+            raise ValueError("请等待到达起点")
+        self.path=plan(self,points,speed,acceleration,arc)
+        self.duration=len(self.path)
+
+    def stop(self):
+        self.path.clear()
+        self.wait=0
+        self.duration=0
+
+    def command(self, values):
+        target=self.validate(values)
+        self.stop()
         solution = self.solve(target)
         self.target = target
         self.reachable = solution is not None
         if self.reachable:
             self.goal = solution
 
-    def advance(self, steps):
+    def advance(self, steps, on_step=None):
         if self.paused or steps == 0:
             return
         d, m = self.data, self.m
         # Coordinated rate-limited servo commands. Never teleport qpos on a move.
         for _ in range(steps):
+            if self.path and not self.wait:
+                self.target,self.goal=self.path.popleft()
+                self.wait=round(PERIOD/m.opt.timestep)
+            if self.wait:
+                self.wait-=1
             diff = self.goal - d.ctrl
             d.ctrl[:] += diff / max(1.0, np.max(np.abs(diff)) / (2.1 * m.opt.timestep))
+            if on_step:
+                on_step(self)
             mj.mj_step(m, d)
         mj.mj_forward(m, d)
 
@@ -115,6 +144,7 @@ class Arm:
         pos = d.site_xpos[self.site] * 1000
         return {
             "actual": pos.tolist(),
+            "motion": {"total":self.duration, "left":len(self.path), "active":bool(self.wait or self.path)},
             "error": float(np.linalg.norm(pos - self.target[:3])),
             "angles": np.rad2deg(d.qpos).tolist(),
             "target": self.target.tolist(),

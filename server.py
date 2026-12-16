@@ -69,6 +69,7 @@ def source_zip():
         ".vscode/tasks.json",
         "requirements.txt",
         "arm.py",
+        "motion.py",
         "server.py",
         "test_arm.py",
         ".gitignore",
@@ -121,9 +122,9 @@ def create_app():
             raise web.HTTPUnsupportedMediaType()
         try:
             cmd = await request.json()
-            if not isinstance(cmd, dict) or set(cmd) - {"target", "paused", "reset"}:
+            if not isinstance(cmd, dict) or set(cmd) - {"target", "paused", "reset", "path", "stop"}:
                 raise ValueError("Unknown command")
-            if any(type(cmd[k]) is not bool for k in ("paused", "reset") if k in cmd):
+            if any(type(cmd[k]) is not bool for k in ("paused", "reset", "stop") if k in cmd):
                 raise ValueError("Expected boolean")
             now = time.monotonic()
             dt = model.opt.timestep
@@ -131,7 +132,14 @@ def create_app():
             last += steps * dt
             # Idle tabs don't accrue an unbounded physics backlog.
             arm.advance(min(steps, int(0.25 / dt)))
-            if cmd.get("reset"):
+            if "path" in cmd:
+                path=cmd["path"]
+                if set(cmd)!={"path"} or not isinstance(path,dict) or set(path)!={"points","speed","acceleration","arc"}:
+                    raise ValueError("Invalid path")
+                arm.play(**path)
+            elif cmd.get("stop"):
+                arm.stop()
+            elif cmd.get("reset"):
                 arm.reset()
             else:
                 if "target" in cmd:
@@ -139,7 +147,7 @@ def create_app():
                 if "paused" in cmd:
                     arm.paused = cmd["paused"]
         except (ValueError, OverflowError, RecursionError) as exc:
-            raise web.HTTPBadRequest(text="Invalid command") from exc
+            raise web.HTTPBadRequest(text=str(exc)[:100]) from exc
         return web.json_response(arm.state(), headers={"Cache-Control": "no-store"})
 
     app.router.add_get("/", index)

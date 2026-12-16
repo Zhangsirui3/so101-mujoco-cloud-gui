@@ -69,6 +69,9 @@
         </div>
       </section>
       <section class="panel">
+        <nav id="modes"><button class="chosen" data-mode="manual">控制</button><button data-mode="planner">轨迹</button></nav>
+        <div id="message" role="alert"></div>
+        <div id="manual" class="mode">
         <div class="panelTitle">
           <h2><i data-icon="target"></i>末端控制</h2>
           <span class="tag" id="ik">IK 待命</span>
@@ -86,7 +89,18 @@
             <button data-pose="0">初始位</button><button data-pose="1">抬升</button
             ><button data-pose="2">下探</button>
           </div>
-        </fieldset>
+        </fieldset></div>
+        <div class="mode" id="planner" hidden>
+          <div class="panelTitle"><h2>轨迹规划</h2><span id="progress" class="tag">待命</span></div>
+          <p>从当前目标出发。拖动末端或切换到控制页调整姿态，再添加路径点。</p>
+          <div class="bar"><button id="append">＋ 当前点</button><button id="sample">载入示例</button><button id="clear">清空</button></div>
+          <ol id="points"></ol>
+          <label>路径类型<select id="curve"><option value="0">直线</option><option value="1">上拱圆弧</option></select></label>
+          <label>弧高 · mm<input id="sag" type="number" value="15" min="1" max="100" disabled></label>
+          <label>速度上限 · mm/s<input id="speed" type="number" min="10" max="250" value="100"></label>
+          <label>加速度上限 · mm/s²<input id="acc" type="number" min="50" max="1500" value="400"></label>
+          <div class="bar"><button class="primary" id="play">执行轨迹</button><button id="halt">停止</button></div>
+        </div>
       </section>
       <section class="joints">
         <div class="panelTitle">

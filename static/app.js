@@ -32,6 +32,16 @@ function setControls(values) {
     range.style.setProperty('--v', (100 * (v - range.min)) / (range.max - range.min) + '%')
   })
 }
+let waypoints=[], latest, messageTimer
+function message(text){
+  $('#message').textContent=text
+  clearTimeout(messageTimer)
+  messageTimer=setTimeout(()=>$('#message').textContent='',5000)
+}
+function issue(cmd){
+  if(!connected)return
+  pending=cmd
+}
 function send(values) {
   setControls(values)
   pending = { target: targets }
@@ -102,6 +112,11 @@ function enable(value) {
   for (const el of document.querySelectorAll('fieldset,#pause,#reset')) el.disabled = !value
 }
 function show(s) {
+  latest=s
+  $('#progress').textContent=s.motion.active?Math.round(100*(1-s.motion.left/s.motion.total))+'%':s.motion.total?'已完成':'待命'
+  $('#play').disabled=s.motion.active
+  $('#halt').disabled=!s.motion.active
+
   if (!connected) enable(true)
   if (!Object.keys(pending).length && s.target.some((v, i) => v !== targets[i])) setControls(s.target)
   $('#online').className = s.paused ? 'status' : 'status good'
@@ -145,6 +160,11 @@ async function sync() {
       body: JSON.stringify(cmd),
       signal: AbortSignal.timeout(5000),
     })
+    if(res.status===400 || res.status===409){
+      message(await res.text())
+      setTimeout(sync,40)
+      return
+    }
     if (!res.ok) throw Error('HTTP ' + res.status)
     show(await res.json())
   } catch (err) {
@@ -181,3 +201,35 @@ try {
   console.error(e)
   $('#loading').textContent = '模型载入失败，请刷新页面重试。'
 }
+
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  for(const div of document.querySelectorAll('.mode')) div.hidden=div.id!==b.dataset.mode
+  for(const tab of document.querySelectorAll('[data-mode]'))tab.classList.toggle('chosen',tab===b)
+})
+function list(){
+  $('#points').replaceChildren()
+  waypoints.forEach((p,i)=>{
+    const li=document.createElement('li'), button=document.createElement('button')
+    li.textContent=p.map(Math.round).join('  ')
+    button.textContent='×'
+    button.setAttribute('aria-label','删除第 '+(i+1)+' 个点')
+    button.onclick=()=>{waypoints.splice(i,1);list()}
+    li.append(button)
+    $('#points').append(li)
+  })
+}
+$('#append').onclick=()=>{
+ if(!latest?.reachable || latest.motion.active)return message('请先移动到可达的目标并等待轨迹结束')
+ if(waypoints.length>=20)return message('最多 20 个点')
+ waypoints.push([...targets])
+ list()
+}
+$('#sample').onclick=()=>{waypoints=[[320,60,180,35,20,45],[240,100,230,25,0,45],[...preset[0]]];list()}
+$('#clear').onclick=()=>{waypoints=[];list()}
+$('#curve').onchange=()=>$('#sag').disabled=!+$('#curve').value
+$('#play').onclick=()=>{
+ if(!waypoints.length)return message('请先添加路径点或载入示例')
+ if($('#trail').getAttribute('aria-pressed')==='false')$('#trail').click()
+ issue({path:{points:waypoints,speed:+$('#speed').value,acceleration:+$('#acc').value,arc:+$('#curve').value*+$('#sag').value}})
+}
+$('#halt').onclick=()=>issue({stop:true})

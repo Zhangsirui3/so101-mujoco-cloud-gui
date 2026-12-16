@@ -693,3 +693,22 @@ a:hover {
     padding: 0 2px;
   }
 }
+[hidden]{display:none!important}
+.mode{display:flex;flex-direction:column;flex:1;min-width:0}
+#modes,.bar{display:flex;align-items:center;gap:7px}
+#modes{background:#f0f3f5;padding:4px;border-radius:9px;margin-bottom:18px;gap:3px}
+#modes button{flex:1;border:none;font-size:13px;background:transparent;color:var(--sub);height:32px;padding:0 6px}
+#modes button.chosen{background:white;color:var(--ink);box-shadow:0 1px 4px #26354820}
+.bar{margin:9px 0}
+.bar button{flex:1;padding:0 7px;font-size:13px}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover:enabled{background:#3b4653}
+.mode p,.mode>label{font-size:13px;line-height:1.65;color:var(--sub)}
+.mode>label{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
+.mode>label input,.mode>label select,.mode>input{width:42%;padding:8px;font-size:14px;border:1px solid var(--line);border-radius:7px;background:#f8fafb;color:var(--ink)}
+.mode>input{width:100%;margin:5px 0}
+.mode input:disabled{opacity:.4}
+#points{font:13px/2.3 var(--mono);white-space:pre;background:#f6f8fa;min-height:102px;max-height:145px;overflow:auto;padding:5px 10px 5px 35px;border-radius:8px}
+#points:empty:before{content:"暂无路径点";color:var(--sub);font:13px/90px system-ui}
+#points button{float:right;border:0;background:transparent;height:30px;padding:0 5px}
+#message:not(:empty){padding:9px;border-radius:7px;background:#fff0df;color:#993c11;font-size:13px;margin-bottom:10px;overflow-wrap:anywhere}
